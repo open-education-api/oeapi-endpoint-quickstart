@@ -105,23 +105,23 @@ public class ProgramService extends oeapiEndpointDTOService<Program, ProgramRepo
      * Children are not a JPA collection on Program (see issue #183); they are always
      * derived from the child's parent_id, so saving a parent can never touch them.
      */
-    public List<Program> findChildren(String programId) {
-        if (programId == null || repository == null) {
+    public List<Program> findChildren(String parentId) {
+        if (parentId == null || repository == null) {
             return new ArrayList<>();
         }
-        return repository.findByParent_ProgramId(programId);
+        return repository.findByParent_ProgramId(parentId);
     }
 
     /**
      * Same, for several parents in ONE query: parentId -> its direct children.
      * Used by the mapper so that a page of programs does not cost a query per program.
      */
-    public Map<String, List<Program>> findChildren(Collection<String> programIds) {
+    public Map<String, List<Program>> findChildren(Collection<String> parentIds) {
         Map<String, List<Program>> byParent = new HashMap<>();
-        if (programIds == null || programIds.isEmpty() || repository == null) {
+        if (parentIds == null || parentIds.isEmpty() || repository == null) {
             return byParent;
         }
-        for (Program child : repository.findByParent_ProgramIdIn(programIds)) {
+        for (Program child : repository.findByParent_ProgramIdIn(parentIds)) {
             byParent.computeIfAbsent(child.getParent().getProgramId(), k -> new ArrayList<>()).add(child);
         }
         return byParent;
