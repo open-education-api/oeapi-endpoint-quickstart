@@ -11,6 +11,7 @@ import org.everit.json.schema.ValidationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -57,7 +58,6 @@ public class oeapiAplicationExceptionHandler {
         return badRequestResponse("JSON validation error", errors);
     }
 
-
     @ExceptionHandler(oeapiException.class)
     public ResponseEntity<?> handleOoapiUnitaException(oeapiException ex) {
         return response(ex.getStatus(), ex.getTitle(), ex.getDetail());
@@ -68,14 +68,21 @@ public class oeapiAplicationExceptionHandler {
         return badRequestResponse("Can not update or delete entity", ex.getMessage());
     }
 
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<?> handleHttpMessageNotReadableException(HttpMessageNotReadableException ex) {
+        return badRequestResponse("unexpected JSON shape", null);
+    }
+
     private ResponseEntity<Object> response(HttpStatus status, String title, Object details) {
         HttpHeaders headers = new HttpHeaders();
         headers.add(HttpHeaders.CONTENT_TYPE, httpStatusToContentType.get(status));
 
-        Map<String, Object> body =
-            Map.of("status", status.value(),
-                   "title", title,
-                   "details", details);
+        Map<String, Object> body = new HashMap<String, Object>();
+        body.put("status", status.value());
+        body.put("title", title);
+        if (details != null) {
+            body.put("details", details);
+        }
 
         return new ResponseEntity<>(body, headers, HttpStatus.BAD_REQUEST);
     }
