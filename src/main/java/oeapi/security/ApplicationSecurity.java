@@ -1,5 +1,7 @@
 package oeapi.security;
 
+import jakarta.servlet.DispatcherType;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -50,6 +52,18 @@ public class ApplicationSecurity {
         http.sessionManagement(x -> x.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
 
         http.authorizeHttpRequests(auth -> {
+
+            // 0. Let the container's internal ERROR dispatch (/error) through.
+            //
+            // When a request fails with response.sendError(...) - a bad token (401), an
+            // unsupported method (405) or media type (415), an unhandled exception (500),
+            // any exception the controller advice does not cover - the container
+            // re-dispatches it to /error and this chain runs again. BearerTokenFilter is
+            // a OncePerRequestFilter and is skipped on that dispatch, so the request is
+            // anonymous there and the rules below would turn every such error into 403.
+            // Only the container can start an ERROR dispatch; a client calling /error
+            // directly is a normal REQUEST dispatch and is still subject to those rules.
+            auth.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll();
 
             // 1. Always‑public endpoints (apply in all modes)
             auth.requestMatchers(HttpMethod.GET, "/health").permitAll();

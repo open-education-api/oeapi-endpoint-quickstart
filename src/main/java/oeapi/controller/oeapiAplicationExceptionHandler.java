@@ -68,9 +68,13 @@ public class oeapiAplicationExceptionHandler {
         return badRequestResponse("Can not update or delete entity", ex.getMessage());
     }
 
+    // Raised by Spring while binding @RequestBody, before the controller method runs:
+    // malformed JSON, a wrong type for a field, or a missing body. The parser's own
+    // message (with line and column) goes in "details" so the client can find the error.
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<?> handleHttpMessageNotReadableException(HttpMessageNotReadableException ex) {
-        return badRequestResponse("unexpected JSON shape", null);
+        return badRequestResponse("Malformed or unreadable JSON request body",
+                ex.getMostSpecificCause().getMessage());
     }
 
     private ResponseEntity<Object> response(HttpStatus status, String title, Object details) {
