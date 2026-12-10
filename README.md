@@ -1,8 +1,8 @@
 
 
 
-# Open Education API Implementation Quickstart
- 
+# Open Education API Implementation Quickstart 
+# Notice: Draft/Preliminary v6 Implementation
 
 ## Getting started
 
@@ -16,34 +16,6 @@ Requests may ask for the version explicitly with `Accept: application/vnd.oeapi+
 
 Upgrading an existing installation built on OEAPI v5? Read [docs/migration-v5-to-v6.md](./docs/migration-v5-to-v6.md) and run [docs/sql/v5-to-v6-migration.sql](./docs/sql/v5-to-v6-migration.sql) on your database before starting the new version.
 
-### Consumers
-
-Per resource the endpoint keeps the data of every consumer (rio, eduxchange…). As OEAPI v6
-requires, a response carries a single `consumer` object, and only when it is asked for:
-`GET /courses/{id}?consumer=rio` (or the `consumer` of the `Accept` header). Without it no
-consumer data is returned. A write with a single `consumer` updates that consumer and keeps
-the others. List the consumers you serve in `ooapi.metadata.supported-consumers` (see
-`application.properties`) so they appear in `GET /`.
-
-### Endpoints outside the OEAPI v6 specification
-
-The endpoint serves the v6 resources described by the specification. Besides them it keeps a few
-implementation specific operations. Consumers of the OEAPI contract should not rely on them.
-`GET /` lists in `supportedOperations` every GET, PUT, PATCH and POST served on an OEAPI path, so
-extension writes such as `POST /courses` appear there too; `DELETE`, `/loadbyjson` and the
-infrastructure paths do not.
-
-| Kind | Operations | Used by |
-|---|---|---|
-| Quickstart infrastructure | `/auth/*`, `/admin/users`, `/admin/roles`, `/health`, `/_quickdashboard_config.json`, `/enumerator`, `/fieldsofstudy` | login, user administration, dashboard |
-| Writes the specification does not define | `POST` on `/courses`, `/programmes`, `/organisations`, `/academic-sessions`, `/learning-components`, `/rooms`, `/buildings`, `/groups`, `/course-offerings`, `/programme-offerings`, `/learning-component-offerings`, `/test-components`, `/test-component-offerings`; `PUT` on `/courses/{id}`, `/programmes/{id}`, `/academic-sessions/{id}`, `/learning-components/{id}`, `/test-components/{id}`; `DELETE` on most resources (offering associations and test component offering association attempts included) | dashboard, data loading, tests |
-| Consumer data | `?consumer=all` returns the stored `consumers` list instead of the single v6 `consumer`; a `consumers` list in a write body replaces the stored list | dashboard, data loading, KOM test |
-| Learning outcome writes | `POST /learning-outcomes`, `PUT` and `DELETE /learning-outcomes/{id}`; v5 style inline `learningOutcomes` texts on programmes, courses and learning components are turned into learning outcome resources | dashboard, legacy forms |
-| Test attempts | `PATCH /test-component-offering-associations-attempt/{id}` with attempt properties (v6 only takes a `Result`) merges them into the attempt; `GET /test-component-offering-associations/{id}/url` returns the `link` of the test component offering, as the quickstart has no testing tool | dashboard, tests |
-| Bulk loading | `POST /{resource}/loadbyjson` (organisations, programmes, courses, learning-components, academic-sessions, persons, groups, rooms, buildings) | data loading |
-
-In v6 the writable resources are organisations, persons and groups (`PUT`), persons (`POST`) and
-the offering and association resources (`PUT`, `PATCH`).
 
 ## Installing the OEAPI EndPoint
 
@@ -416,3 +388,32 @@ The quickstart includes several API calls designed to support frontend developme
 This approach allows frontend selectors to be populated dynamically with values provided by the endpoint, rather than hard-coding them in the frontend itself. It also simplifies maintenance, since values can be added, corrected, or updated on the backend without requiring frontend changes.
 
 Detailed info can be found [here](docs/additional_apis.md)
+
+### Consumers
+
+Per resource the endpoint keeps the data of every consumer (rio, eduxchange…). As OEAPI v6
+requires, a response carries a single `consumer` object, and only when it is asked for:
+`GET /courses/{id}?consumer=rio` (or the `consumer` of the `Accept` header). Without it no
+consumer data is returned. A write with a single `consumer` updates that consumer and keeps
+the others. List the consumers you serve in `ooapi.metadata.supported-consumers` (see
+`application.properties`) so they appear in `GET /`.
+
+### Endpoints outside the OEAPI v6 specification
+
+The endpoint serves the v6 resources described by the specification. Besides them it keeps a few
+implementation specific operations. Consumers of the OEAPI contract should not rely on them.
+`GET /` lists in `supportedOperations` every GET, PUT, PATCH and POST served on an OEAPI path, so
+extension writes such as `POST /courses` appear there too; `DELETE`, `/loadbyjson` and the
+infrastructure paths do not.
+
+| Kind | Operations | Used by |
+|---|---|---|
+| Quickstart infrastructure | `/auth/*`, `/admin/users`, `/admin/roles`, `/health`, `/_quickdashboard_config.json`, `/enumerator`, `/fieldsofstudy` | login, user administration, dashboard |
+| Writes the specification does not define | `POST` on `/courses`, `/programmes`, `/organisations`, `/academic-sessions`, `/learning-components`, `/rooms`, `/buildings`, `/groups`, `/course-offerings`, `/programme-offerings`, `/learning-component-offerings`, `/test-components`, `/test-component-offerings`; `PUT` on `/courses/{id}`, `/programmes/{id}`, `/academic-sessions/{id}`, `/learning-components/{id}`, `/test-components/{id}`; `DELETE` on most resources (offering associations and test component offering association attempts included) | dashboard, data loading, tests |
+| Consumer data | `?consumer=all` returns the stored `consumers` list instead of the single v6 `consumer`; a `consumers` list in a write body replaces the stored list | dashboard, data loading, KOM test |
+| Learning outcome writes | `POST /learning-outcomes`, `PUT` and `DELETE /learning-outcomes/{id}`; v5 style inline `learningOutcomes` texts on programmes, courses and learning components are turned into learning outcome resources | dashboard, legacy forms |
+| Test attempts | `PATCH /test-component-offering-associations-attempt/{id}` with attempt properties (v6 only takes a `Result`) merges them into the attempt; `GET /test-component-offering-associations/{id}/url` returns the `link` of the test component offering, as the quickstart has no testing tool | dashboard, tests |
+| Bulk loading | `POST /{resource}/loadbyjson` (organisations, programmes, courses, learning-components, academic-sessions, persons, groups, rooms, buildings) | data loading |
+
+In v6 the writable resources are organisations, persons and groups (`PUT`), persons (`POST`) and
+the offering and association resources (`PUT`, `PATCH`).
