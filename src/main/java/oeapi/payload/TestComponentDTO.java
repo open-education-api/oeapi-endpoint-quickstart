@@ -1,5 +1,6 @@
 package oeapi.payload;
 
+import java.util.List;
 import java.util.UUID;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
@@ -16,7 +17,7 @@ import oeapi.validation.ValidEnumYaml;
  */
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 @JsonPropertyOrder({"componentId", "primaryCode", "name", "abbreviation", "componentType", "teachingLanguages",
-    "extraDuration", "resultValueType", "attempts", "passFrom", "state", "courseId", "parentId"})
+    "extraDuration", "resultValueType", "attempts", "passFrom", "state", "courseId", "parentId", "childIds"})
 public class TestComponentDTO extends oeapiEducationDTO {
 
     @JsonProperty("componentId")
@@ -52,6 +53,17 @@ public class TestComponentDTO extends oeapiEducationDTO {
     @JsonIgnore
     @oeapiDTOExpandable
     public TestComponent parent;
+
+    @JsonProperty("childIds")
+    private List<String> childIds;
+
+    public List<String> getChildIds() {
+        return childIds;
+    }
+
+    public void setChildIds(List<String> childIds) {
+        this.childIds = childIds;
+    }
 
     public String getComponentId() {
         return componentId;

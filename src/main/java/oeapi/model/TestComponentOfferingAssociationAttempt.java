@@ -18,7 +18,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Transient;
 
 import oeapi.converter.oeapiDocumentListConverter;
-import oeapi.converter.oeapiExtConverter;
+import oeapi.converter.oeapiStringListJsonConverter;
 import oeapi.converter.oeapiResultConverter;
 import oeapi.converter.oeapiUnitaListConsumerConverter;
 import oeapi.validation.ValidEnumYaml;
@@ -30,8 +30,9 @@ import oeapi.validation.ValidEnumYaml;
  */
 @Entity(name = "test_component_offering_association_attempt")
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
-@JsonPropertyOrder({"attemptId", "testComponentOfferingAssociationId", "state", "attendance",
-    "startDateTime", "endDateTime", "result", "documents", "consumers", "ext"})
+@JsonPropertyOrder({"attemptId", "testComponentOfferingAssociationId", "opportunity", "attempt", "state",
+    "startDateTime", "endDateTime", "roomIds", "attendance", "irregularities", "coordinatorId", "documents",
+    "result", "consumers"})
 public class TestComponentOfferingAssociationAttempt {
 
     @Id
@@ -48,6 +49,13 @@ public class TestComponentOfferingAssociationAttempt {
     @JsonIgnore
     private String requestedAssociationId;
 
+    // e.g. the exam period the attempt belongs to
+    private String opportunity;
+
+    // number of the attempt
+    @Column(name = "attempt_number")
+    private Integer attempt;
+
     @ValidEnumYaml(yamlfile = "attemptState.yml")
     private String state;
 
@@ -57,6 +65,16 @@ public class TestComponentOfferingAssociationAttempt {
     private OffsetDateTime startDateTime;
 
     private OffsetDateTime endDateTime;
+
+    @Column(columnDefinition = "text")
+    @Convert(converter = oeapiStringListJsonConverter.class)
+    private List<String> roomIds;
+
+    @Column(columnDefinition = "text")
+    private String irregularities;
+
+    // person (e.g. invigilator) in charge of the attempt
+    private String coordinatorId;
 
     @Column(columnDefinition = "text")
     @Convert(converter = oeapiResultConverter.class)
@@ -70,9 +88,6 @@ public class TestComponentOfferingAssociationAttempt {
     @Convert(converter = oeapiUnitaListConsumerConverter.class)
     private List<Consumer> consumers;
 
-    @Column(columnDefinition = "text")
-    @Convert(converter = oeapiExtConverter.class)
-    private Ext ext;
 
     public String getAttemptId() {
         return attemptId;
@@ -162,11 +177,43 @@ public class TestComponentOfferingAssociationAttempt {
         this.consumers = consumers;
     }
 
-    public Ext getExt() {
-        return ext;
+    public String getOpportunity() {
+        return opportunity;
     }
 
-    public void setExt(Ext ext) {
-        this.ext = ext;
+    public void setOpportunity(String opportunity) {
+        this.opportunity = opportunity;
+    }
+
+    public Integer getAttempt() {
+        return attempt;
+    }
+
+    public void setAttempt(Integer attempt) {
+        this.attempt = attempt;
+    }
+
+    public List<String> getRoomIds() {
+        return roomIds;
+    }
+
+    public void setRoomIds(List<String> roomIds) {
+        this.roomIds = roomIds;
+    }
+
+    public String getIrregularities() {
+        return irregularities;
+    }
+
+    public void setIrregularities(String irregularities) {
+        this.irregularities = irregularities;
+    }
+
+    public String getCoordinatorId() {
+        return coordinatorId;
+    }
+
+    public void setCoordinatorId(String coordinatorId) {
+        this.coordinatorId = coordinatorId;
     }
 }

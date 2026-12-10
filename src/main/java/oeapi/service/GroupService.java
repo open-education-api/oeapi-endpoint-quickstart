@@ -27,6 +27,48 @@ public class GroupService extends oeapiEndpointService<Group, GroupRepository> i
 
     }
 
+    // ---- OEAPI v6 offeringIds --------------------------------------------------
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private oeapi.repository.OfferingRepository offeringRepository;
+
+    /** Groups linked to an offering of any type. */
+    public List<Group> getByOfferingId(String offeringId) {
+        return repository.findByOfferings_OfferingId(offeringId);
+    }
+
+    /** Replaces the offeringIds sent in the body by the stored offerings; 400 when one is unknown. */
+    private Group resolveOfferings(Group group) {
+        List<String> ids = group.requestedOfferingIds();
+        if (ids == null) {
+            // not in the body: keep what is stored
+            getById(group.getGroupId()).ifPresent(stored -> group.offeringList(new java.util.ArrayList<>(stored.offeringList())));
+            return group;
+        }
+        List<oeapi.model.Offering> offerings = new java.util.ArrayList<>();
+        for (String id : ids) {
+            offerings.add(offeringRepository.findById(id).orElseThrow(() -> new oeapi.oeapiException(
+                    org.springframework.http.HttpStatus.BAD_REQUEST, "Group not saved", "Offering [" + id + "] not found")));
+        }
+        group.offeringList(offerings);
+        return group;
+    }
+
+    @Override
+    public Group create(Group group) {
+        return super.create(resolveOfferings(group));
+    }
+
+    @Override
+    public Group create(Group group, boolean uniquePrimaryCode) {
+        return super.create(resolveOfferings(group), uniquePrimaryCode);
+    }
+
+    @Override
+    public Group update(Group group) {
+        return super.update(resolveOfferings(group));
+    }
+
     @Override
     public Group autoGenerateBasicItem(String id) {
         Group group = new Group();

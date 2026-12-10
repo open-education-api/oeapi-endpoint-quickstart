@@ -11,5 +11,11 @@ import java.lang.annotation.Target;
 /**
  * Mark DTO field as expandable.  This field should be declared public
  * and a setting should be declared.
+ *
+ * value: the JSON property that holds the expanded object, when it differs
+ * from the field name (the field is named after the expand value, e.g.
+ * test_component expands into "component" on a test component offering).
  */
-public @interface oeapiDTOExpandable { }
+public @interface oeapiDTOExpandable {
+    String value() default "";
+}

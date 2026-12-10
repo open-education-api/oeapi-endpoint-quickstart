@@ -67,7 +67,7 @@ public class TestComponentService extends oeapiEndpointDTOService<TestComponent,
     }
 
     public Page<TestComponent> getByCourseId(String courseId, Pageable pageable) {
-        return repository.findByCourse_CourseId(courseId, pageable);
+        return withChildIds(repository.findByCourse_CourseId(courseId, pageable));
     }
 
     public List<TestComponent> getByCourseId(String courseId) {
@@ -75,7 +75,32 @@ public class TestComponentService extends oeapiEndpointDTOService<TestComponent,
     }
 
     public Page<TestComponent> getByOrganisationId(String organisationId, Pageable pageable) {
-        return repository.findByOrganisation_OrganisationId(organisationId, pageable);
+        return withChildIds(repository.findByOrganisation_OrganisationId(organisationId, pageable));
+    }
+
+    // ---- OEAPI v6 childIds: the test components whose parent is this one ----
+
+    @Override
+    public Optional<TestComponent> getById(String id) {
+        Optional<TestComponent> component = super.getById(id);
+        component.ifPresent(this::fillChildIds);
+        return component;
+    }
+
+    @Override
+    public Page<TestComponent> getAll(Pageable pageable) {
+        return withChildIds(super.getAll(pageable));
+    }
+
+    private TestComponent fillChildIds(TestComponent component) {
+        component.setChildIds(repository.findByParent_ComponentId(component.getComponentId()).stream()
+                .map(TestComponent::getComponentId).toList());
+        return component;
+    }
+
+    private Page<TestComponent> withChildIds(Page<TestComponent> page) {
+        page.forEach(this::fillChildIds);
+        return page;
     }
 
     @Override

@@ -1,5 +1,6 @@
 package oeapi.model;
 
+import java.util.List;
 import java.util.UUID;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
@@ -9,6 +10,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Transient;
 
 import oeapi.validation.ValidEnumYaml;
 
@@ -54,7 +56,22 @@ public class TestComponent extends oeapiEducation {
     @JsonIgnore
     private TestComponent parent;
 
+    // Ids of the test components whose parent is this one; filled by TestComponentService
+    @Transient
+    @JsonIgnore
+    private List<String> childIds;
+
     public TestComponent() {
+    }
+
+    @JsonIgnore
+    public List<String> getChildIds() {
+        return childIds;
+    }
+
+    @JsonIgnore
+    public void setChildIds(List<String> childIds) {
+        this.childIds = childIds;
     }
 
     public TestComponent(String componentId) {

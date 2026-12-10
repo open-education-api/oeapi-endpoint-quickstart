@@ -15,6 +15,8 @@ public interface GroupRepository extends oeapiUnitaRepositoryBase<Group> {
 
     List<Group> findByOrganisation_OrganisationId(String organisationId);
 
+    List<Group> findByOfferings_OfferingId(String offeringId);
+
     Page<Group> findByGroupType(String groupType, Pageable pageable);
 
 }

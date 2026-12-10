@@ -203,8 +203,12 @@ SELECT UUID(), group_id, person_id, 'active', 'student' FROM person_group;
 -- rows cannot be carried over; it is left in place and can be dropped (section 4).
 
 -- Test components: nothing to run. v5 had none; the v6 build creates the tables
--- test_component and test_component_offering_association_attempt and the test_*
--- columns of the offering table at start-up.
+-- test_component and test_component_offering_association_attempt, the test_*
+-- columns of the offering table and the test-only columns of offering_association
+-- at start-up.
+
+-- Group offeringIds: nothing to run. The v6 build creates the join table
+-- group_offering at start-up; v5 had no link between groups and offerings.
 
 -- Learning outcomes: nothing to run. On start-up the v6 build turns the inline
 -- texts of the learning_outcomes columns (course, programme, component) into rows

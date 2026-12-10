@@ -14,6 +14,9 @@ import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
+import jakarta.persistence.Transient;
 import jakarta.persistence.ManyToOne;
 import oeapi.converter.oeapiExtConverter;
 import oeapi.converter.oeapiUnitaLanguageTypedStringConverter;
@@ -58,6 +61,19 @@ public class Group extends PrimaryCode {
     @JoinColumn(name = "academic_session_id", nullable = true)
     @JsonIgnore
     private AcademicSession academicSession;
+
+    // OEAPI v6 offeringIds: the offerings (of any type) this group belongs to
+    @ManyToMany
+    @JoinTable(name = "group_offering",
+            joinColumns = @JoinColumn(name = "group_id"),
+            inverseJoinColumns = @JoinColumn(name = "offering_id"))
+    @JsonIgnore
+    private List<Offering> offerings = new java.util.ArrayList<>();
+
+    // offeringIds read from a request body, resolved by GroupService
+    @Transient
+    @JsonIgnore
+    private List<String> requestedOfferingIds;
 
     @JsonProperty("abbreviation")
     private String abbreviation;
@@ -304,5 +320,35 @@ public class Group extends PrimaryCode {
     @JsonProperty("academicSessionId")
     public void setAcademicSessionId(String academicSessionId) {
         this.academicSession = academicSessionId == null ? null : new AcademicSession(academicSessionId);
+    }
+
+    // Not bean accessors, so neither Jackson nor ModelMapper walks into the offerings
+
+    public List<Offering> offeringList() {
+        return offerings;
+    }
+
+    public void offeringList(List<Offering> offerings) {
+        this.offerings = offerings == null ? new java.util.ArrayList<>() : offerings;
+        // resolving again gives the same offerings
+        this.requestedOfferingIds = this.offerings.stream().map(Offering::getOfferingId).toList();
+    }
+
+    /** offeringIds sent in the request, null when the body did not have them. */
+    public List<String> requestedOfferingIds() {
+        return requestedOfferingIds;
+    }
+
+    @JsonProperty("offeringIds")
+    public List<String> offeringIds() {
+        if (requestedOfferingIds != null) {
+            return requestedOfferingIds;
+        }
+        return offerings == null ? null : offerings.stream().map(Offering::getOfferingId).toList();
+    }
+
+    @JsonProperty("offeringIds")
+    public void offeringIds(List<String> offeringIds) {
+        this.requestedOfferingIds = offeringIds == null ? new java.util.ArrayList<>() : offeringIds;
     }
 }

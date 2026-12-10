@@ -61,6 +61,9 @@ public class CourseService extends oeapiEndpointDTOService<Course, CourseReposit
     private oeapi.repository.TestComponentRepository testComponentRepository;
 
     @Autowired
+    private oeapi.repository.GroupRepository groupRepository;
+
+    @Autowired
     private oeapi.repository.TestComponentOfferingRepository testComponentOfferingRepository;
 
     @Autowired
@@ -158,6 +161,10 @@ public class CourseService extends oeapiEndpointDTOService<Course, CourseReposit
             logger.debug("*>-CourseService delete: Deleting Offering with ID: "+offering.getOfferingId()); 
             
             // disassociate
+            for (oeapi.model.Group group : groupRepository.findByOfferings_OfferingId(offering.getOfferingId())) {
+                group.offeringList().removeIf(o -> offering.getOfferingId().equals(o.getOfferingId()));
+                groupRepository.save(group);
+            }
             for (oeapi.model.TestComponentOffering test : testComponentOfferingRepository.findByTestCourseOffering_OfferingId(offering.getOfferingId())) {
                 test.setCourseOffering(null);
                 testComponentOfferingRepository.save(test);

@@ -24,13 +24,14 @@ columns renamed to British English. Existing databases: run `docs/sql/v5-to-v6-m
 | Dashboard (SURF view) and legacy pages | adapted through `static/js/surfview/oeapi_v6.js` |
 | `consumers[]` → v6 `consumer` (single object selected by `?consumer=`; a single `consumer` on input is merged into the stored ones; `?consumer=all` extension for the dashboard) | done |
 | Learning outcomes as resource (`/learning-outcomes` with parents/children, `learningOutcomeIds` + expand on programmes, courses, learning components; v5 inline texts converted at start-up and still accepted on input) | done |
-| Test components (`/test-components`, expand `course`, `organisation`, `parent`, `learning_outcomes`) and test component offerings (`testComponentId`, `courseOfferingIds`, `resultWeight`, `documents`) with their lists under courses, organisations, course offerings and academic sessions | done |
+| Test components (`/test-components`, expand `course` and `organisation`, `parentId`/`childIds`) and test component offerings (`componentId`/`component`, `courseOfferingIds`, `roomIds` + expand `rooms`, `resultWeight`, `documents`, `PATCH`, `/groups`) with their lists under courses, organisations, course offerings and academic sessions | done, checked against rc.3 |
 | Persons v6 shape (`email`, `activeEnrolment`, `gender` m/f/x/o/u/n, `countryOfBirth`/`nationality` objects, `preferredName`, `languageOfChoice`, `address`…), `PUT` create-or-replace, `/persons/me` | done |
 | Groups v6 shape (`startDateTime`, `organisationId`, `academicSessionId`, expand), `PUT /groups/{id}`, memberships (`GET /groups/{id}/memberships`, `PUT /groups/{id}/memberships/{personId}`) | done |
+| Group `offeringIds` and `GET /{course,programme,learning-component,test-component}-offerings/{id}/groups` | done |
 | Course, programme and learning component offering associations (GET with expand, PUT, PATCH, `external/me`, lists under offerings and persons) | done |
-| Test component offering associations and their attempts (`state`, `attendance`, `result`, `documents`); the attempt fields and the single-attempt path `/test-component-offering-associations-attempt/{attemptId}` were written without access to the spec and must be checked against rc.3 | done, to verify |
-| `/test-component-offering-associations/{id}/url`, `/documents/{id}` | **pending** |
-| `filter_query`, `fields`, `PATCH` on offerings, `supportedConsumers` configuration | **pending** (`fields` accepted but ignored; `PATCH` exists for associations) |
+| Test component offering associations (`extraDuration`, `requiredPersonalNeeds`, `attempt`, `attendance`, `irregularities`, `documents`, `attemptIds`, `/url`) and their attempts (`opportunity`, `attempt`, `state`, `roomIds`, `attendance`, `irregularities`, `coordinatorId`, `documents`, `result`; list filtered by `attendance`, `state`, `resultState`; `PATCH` takes a `Result`) | done, checked against rc.3 |
+| `/documents/{id}` (binary content of a document) | **pending** (documents are stored inline, without content) |
+| `filter_query`, `fields` | **pending** (`fields` accepted but ignored). `supportedConsumers` is configured with `ooapi.metadata.supported-consumers[n].*`; `PATCH` exists on all offerings, associations and attempts |
 | `rootId`, `instructorIds`, `supplementaryInformation`, `timelineOverrides`, `qualificationDesignations` | **pending** (optional in v6) |
 
 Storage simplifications kept on purpose (the JSON is v6, the entity keeps one value):

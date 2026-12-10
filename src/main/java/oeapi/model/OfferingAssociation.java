@@ -11,7 +11,9 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 
+import oeapi.converter.oeapiDocumentListConverter;
 import oeapi.converter.oeapiExtConverter;
+import oeapi.converter.oeapiStringListJsonConverter;
 import oeapi.converter.oeapiResultConverter;
 import oeapi.converter.oeapiUnitaListConsumerConverter;
 import oeapi.validation.ValidEnumYaml;
@@ -177,5 +179,76 @@ public class OfferingAssociation {
 
     public void setExt(Ext ext) {
         this.ext = ext;
+    }
+
+    // ---- Test component offering associations only --------------------------
+
+    private String extraDuration;
+
+    @Column(columnDefinition = "text")
+    @Convert(converter = oeapiStringListJsonConverter.class)
+    private List<String> requiredPersonalNeeds;
+
+    // number of the attempt this association is for
+    @Column(name = "attempt_number")
+    private Integer attempt;
+
+    @ValidEnumYaml(yamlfile = "attendance.yml")
+    private String attendance;
+
+    @Column(columnDefinition = "text")
+    @Convert(converter = oeapiStringListJsonConverter.class)
+    private List<String> irregularities;
+
+    @Column(columnDefinition = "text")
+    @Convert(converter = oeapiDocumentListConverter.class)
+    private List<Document> documents;
+
+    public String getExtraDuration() {
+        return extraDuration;
+    }
+
+    public void setExtraDuration(String extraDuration) {
+        this.extraDuration = extraDuration;
+    }
+
+    public List<String> getRequiredPersonalNeeds() {
+        return requiredPersonalNeeds;
+    }
+
+    public void setRequiredPersonalNeeds(List<String> requiredPersonalNeeds) {
+        this.requiredPersonalNeeds = requiredPersonalNeeds;
+    }
+
+    public Integer getAttempt() {
+        return attempt;
+    }
+
+    public void setAttempt(Integer attempt) {
+        this.attempt = attempt;
+    }
+
+    public String getAttendance() {
+        return attendance;
+    }
+
+    public void setAttendance(String attendance) {
+        this.attendance = attendance;
+    }
+
+    public List<String> getIrregularities() {
+        return irregularities;
+    }
+
+    public void setIrregularities(List<String> irregularities) {
+        this.irregularities = irregularities;
+    }
+
+    public List<Document> getDocuments() {
+        return documents;
+    }
+
+    public void setDocuments(List<Document> documents) {
+        this.documents = documents;
     }
 }

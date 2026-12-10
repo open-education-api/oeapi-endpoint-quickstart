@@ -328,7 +328,8 @@ public class oeapiDTOMapper<T, S> {
                         // falls back to the value itself when its type has no mapper, so the
                         // MapperNotFound case is handled there rather than here.
                         value = mapperService.toExpandedValue(value);
-                        node.set(fieldName, objectMapper.valueToTree(value));
+                        String property = field.getAnnotation(oeapiDTOExpandable.class).value();
+                        node.set(property.isEmpty() ? fieldName : property, objectMapper.valueToTree(value));
                     } else {
                         logger.warn("Non-expandable field requested: {}#{}",
                                     dto.getClass().getCanonicalName(), fieldName);

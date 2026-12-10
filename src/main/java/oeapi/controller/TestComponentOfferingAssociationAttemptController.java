@@ -14,12 +14,17 @@ import org.springframework.web.bind.annotation.RestController;
 
 import oeapi.oeapiException;
 import oeapi.oeapiUtils;
+import oeapi.model.Result;
 import oeapi.model.TestComponentOfferingAssociationAttempt;
 import oeapi.service.TestComponentOfferingAssociationAttemptService;
 
 /**
  * OEAPI v6 /test-component-offering-associations-attempt/{attemptId}: GET, PUT
  * and PATCH of one attempt. DELETE is an implementation extension.
+ *
+ * In v6 the PATCH body is the Result of the attempt. A body with properties of
+ * the attempt itself (attendance, state with other attempt fields...) is merged
+ * into the attempt instead, as an extension.
  */
 @RestController
 @RequestMapping("/test-component-offering-associations-attempt")
@@ -45,14 +50,27 @@ public class TestComponentOfferingAssociationAttemptController {
         return ResponseEntity.status(exists ? HttpStatus.OK : HttpStatus.CREATED).body(saved);
     }
 
-    /** Merges the properties sent into the stored attempt. */
+    /** Properties that only an attempt has: a body with one of them is not a Result. */
+    private static final java.util.Set<String> ATTEMPT_ONLY = java.util.Set.of("attemptId", "opportunity", "attempt",
+            "startDateTime", "endDateTime", "roomIds", "attendance", "irregularities", "coordinatorId", "result",
+            "testComponentOfferingAssociationId");
+
+    /** OEAPI v6 PATCH: the body is the Result of the attempt (extension: attempt properties are merged). */
     @PatchMapping(value = "/{attemptId}", produces = "application/json")
     public ResponseEntity<?> patch(@PathVariable String attemptId, @RequestBody String patch) {
         TestComponentOfferingAssociationAttempt current = find(attemptId);
         String associationId = current.testComponentOfferingAssociationId();
         TestComponentOfferingAssociationAttempt patched;
         try {
-            patched = oeapiUtils.ooapiObjectMapper().readerForUpdating(current).readValue(patch);
+            tools.jackson.databind.JsonNode body = oeapiUtils.ooapiObjectMapper().readTree(patch);
+            boolean isResult = body.isObject() && body.properties().stream().map(java.util.Map.Entry::getKey).noneMatch(ATTEMPT_ONLY::contains);
+            if (isResult) {
+                Result result = current.getResult() == null ? new Result() : current.getResult();
+                current.setResult(oeapiUtils.ooapiObjectMapper().readerForUpdating(result).readValue(body));
+                patched = current;
+            } else {
+                patched = oeapiUtils.ooapiObjectMapper().readerForUpdating(current).readValue(body);
+            }
         } catch (RuntimeException ex) {
             throw new oeapiException(HttpStatus.BAD_REQUEST, "Invalid PATCH body", ex.getMessage());
         }

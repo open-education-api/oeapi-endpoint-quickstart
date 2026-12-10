@@ -91,7 +91,17 @@ public class OfferingAssociationService {
             programme.setStudyLoad(a.getStudyLoad());
             dto = programme;
         } else if (offering instanceof TestComponentOffering) {
-            dto = new TestComponentOfferingAssociationDTO();
+            TestComponentOfferingAssociationDTO test = new TestComponentOfferingAssociationDTO();
+            test.setExtraDuration(a.getExtraDuration());
+            test.setRequiredPersonalNeeds(a.getRequiredPersonalNeeds());
+            test.setAttempt(a.getAttempt());
+            test.setAttendance(a.getAttendance());
+            test.setIrregularities(a.getIrregularities());
+            test.setDocuments(a.getDocuments());
+            List<String> attemptIds = attemptRepository.findByAssociation_AssociationId(a.getAssociationId()).stream()
+                    .map(oeapi.model.TestComponentOfferingAssociationAttempt::getAttemptId).collect(Collectors.toList());
+            test.setAttemptIds(attemptIds.isEmpty() ? null : attemptIds);
+            dto = test;
         } else {
             dto = new LearningComponentOfferingAssociationDTO();
         }
@@ -152,9 +162,27 @@ public class OfferingAssociationService {
             a.setStudyLoad(course.getStudyLoad());
         } else if (dto instanceof ProgrammeOfferingAssociationDTO programme) {
             a.setStudyLoad(programme.getStudyLoad());
+        } else if (dto instanceof TestComponentOfferingAssociationDTO test) {
+            if (test.getRequiredPersonalNeeds() != null) {
+                for (String need : test.getRequiredPersonalNeeds()) {
+                    if (need == null || !(PERSONAL_NEEDS.contains(need) || need.startsWith("x-"))) {
+                        throw new oeapiException(HttpStatus.BAD_REQUEST, "Invalid requiredPersonalNeeds",
+                                "[" + need + "] is not a personalNeed (" + String.join(", ", PERSONAL_NEEDS) + " or x-...)");
+                    }
+                }
+            }
+            a.setExtraDuration(test.getExtraDuration());
+            a.setRequiredPersonalNeeds(test.getRequiredPersonalNeeds());
+            a.setAttempt(test.getAttempt());
+            a.setAttendance(test.getAttendance());
+            a.setIrregularities(test.getIrregularities());
+            a.setDocuments(test.getDocuments());
         }
         return a;
     }
+
+    /** OEAPI v6 personalNeed (schemas/enum/personalNeed.yml). */
+    private static final List<String> PERSONAL_NEEDS = List.of("extra_time", "spoken", "spell_checker_on_screen");
 
     public static String typeLabel(Class<?> offeringType) {
         if (offeringType == CourseOffering.class) {

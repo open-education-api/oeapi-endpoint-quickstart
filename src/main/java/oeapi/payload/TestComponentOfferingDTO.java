@@ -15,17 +15,23 @@ import oeapi.model.TestComponent;
 /**
  * OEAPI v6 TestComponentOffering.
  */
-@JsonPropertyOrder({"testComponentOfferingId", "primaryCode", "testComponentId", "courseOfferingIds", "roomIds"})
+@JsonPropertyOrder({"testComponentOfferingId", "primaryCode", "componentId", "courseOfferingIds", "roomIds"})
 public class TestComponentOfferingDTO extends OfferingDTO {
 
-    @JsonProperty("testComponentId")
-    private String testComponentId;
+    // v6 publishes the test component as componentId / component
+    @JsonIgnore
+    private String componentId;
 
-    // Named after the v6 expand value (test_component); getComponent() and
-    // setComponent() keep the entity property name for ModelMapper.
+    // Named after the v6 expand value (test_component), published as "component";
+    // getComponent() and setComponent() keep the entity property name for ModelMapper.
+    @JsonIgnore
+    @oeapiDTOExpandable("component")
+    public TestComponent testComponent;
+
+    // ?expand=rooms
     @JsonIgnore
     @oeapiDTOExpandable
-    public TestComponent testComponent;
+    public List<Room> rooms;
 
     // The entity keeps one room and one course offering; v6 publishes lists of ids
     @JsonIgnore
@@ -59,21 +65,21 @@ public class TestComponentOfferingDTO extends OfferingDTO {
     @JsonIgnore
     public void setComponent(TestComponent component) {
         this.testComponent = component;
-        this.testComponentId = component == null ? null : component.getComponentId();
+        this.componentId = component == null ? null : component.getComponentId();
     }
 
-    @JsonProperty("testComponentId")
-    public String testComponentId() {
-        return testComponentId;
+    @JsonProperty("componentId")
+    public String componentId() {
+        return componentId;
     }
 
-    @JsonProperty("testComponentId")
-    public void testComponentId(String testComponentId) {
-        this.testComponentId = testComponentId;
-        if (testComponentId == null) {
+    @JsonProperty("componentId")
+    public void componentId(String componentId) {
+        this.componentId = componentId;
+        if (componentId == null) {
             this.testComponent = null;
-        } else if (this.testComponent == null || !testComponentId.equals(this.testComponent.getComponentId())) {
-            this.testComponent = new TestComponent(testComponentId);
+        } else if (this.testComponent == null || !componentId.equals(this.testComponent.getComponentId())) {
+            this.testComponent = new TestComponent(componentId);
         }
     }
 
@@ -85,6 +91,7 @@ public class TestComponentOfferingDTO extends OfferingDTO {
     @JsonIgnore
     public void setRoom(Room room) {
         this.room = room;
+        this.rooms = room == null ? null : new ArrayList<>(List.of(room));
     }
 
     @JsonIgnore
@@ -109,11 +116,11 @@ public class TestComponentOfferingDTO extends OfferingDTO {
     @JsonProperty("roomIds")
     public void roomIdsFromList(List<String> ids) {
         if (ids == null || ids.isEmpty()) {
-            this.room = null;
+            setRoom(null);
         } else {
             Room stub = new Room();
             stub.setRoomId(ids.get(0));
-            this.room = stub;
+            setRoom(stub);
         }
     }
 

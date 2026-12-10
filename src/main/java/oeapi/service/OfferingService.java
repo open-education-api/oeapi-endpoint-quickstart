@@ -82,6 +82,12 @@ public class OfferingService extends oeapiEndpointDTOService<Offering, OfferingR
     @Autowired
     private TestComponentRepository testComponentRepository;
 
+    @Autowired
+    private oeapi.repository.RoomRepository roomRepository;
+
+    @Autowired
+    private oeapi.repository.GroupRepository groupRepository;
+
     // ---- OEAPI v6 typed offerings ---------------------------------------------
     // v6 has no generic offering resource: course, programme and learning
     // component offerings are published with their own DTO and id.
@@ -281,6 +287,12 @@ public class OfferingService extends oeapiEndpointDTOService<Offering, OfferingR
         Offering offering = offeringExisting.get();
         logger.debug("*>-Offering Service: Deleting Offering with ID:" + id);
 
+        // Groups stay, without this offering
+        for (oeapi.model.Group group : groupRepository.findByOfferings_OfferingId(id)) {
+            group.offeringList().removeIf(o -> id.equals(o.getOfferingId()));
+            groupRepository.save(group);
+        }
+
         // Test component offerings stay, without course offering
         if (offering instanceof CourseOffering) {
             for (TestComponentOffering test : testComponentOfferingRepository.findByTestCourseOffering_OfferingId(id)) {
@@ -454,6 +466,11 @@ public class OfferingService extends oeapiEndpointDTOService<Offering, OfferingR
                 String courseOfferingId = testOffering.getCourseOffering().getOfferingId();
                 testOffering.setCourseOffering(getCourseOffering(courseOfferingId).orElseThrow(() -> new oeapiException(
                         HttpStatus.BAD_REQUEST, "TestComponentOffering not saved", "CourseOffering [" + courseOfferingId + "] not found")));
+            }
+            if (testOffering.getRoom() != null) {
+                String roomId = testOffering.getRoom().getRoomId();
+                testOffering.setRoom(roomRepository.findById(roomId).orElseThrow(() -> new oeapiException(
+                        HttpStatus.BAD_REQUEST, "TestComponentOffering not saved", "Room [" + roomId + "] not found")));
             }
             revisedOffering = testOffering;
         }

@@ -114,7 +114,8 @@ public class TestComponentsTest {
                   "modesOfDelivery": ["presential"],
                   "startDateTime": "2027-01-15T09:00:00Z",
                   "endDateTime": "2027-01-15T12:00:00Z",
-                  "testComponentId": "%s",
+                  "link": "https://tests.example.org/statistics/january",
+                  "componentId": "%s",
                   "courseOfferingIds": ["%s"],
                   "resultWeight": 40,
                   "documents": [{"documentId": "rules-1", "documentType": "instructions", "documentName": "Exam rules"}]
@@ -148,8 +149,9 @@ public class TestComponentsTest {
                 .expectStatus().isOk()
                 .expectBody()
                 .jsonPath("$.testComponentOfferingId").isEqualTo(testOfferingId)
-                .jsonPath("$.testComponentId").isEqualTo(testComponentId)
-                .jsonPath("$.testComponent.componentId").isEqualTo(testComponentId)
+                .jsonPath("$.componentId").isEqualTo(testComponentId)
+                .jsonPath("$.component.componentId").isEqualTo(testComponentId)
+                .jsonPath("$.testComponentId").doesNotExist()
                 .jsonPath("$.courseOfferingIds[0]").isEqualTo(courseOfferingId)
                 .jsonPath("$.resultWeight").isEqualTo(40)
                 .jsonPath("$.documents[0].documentType").isEqualTo("instructions");
@@ -172,6 +174,62 @@ public class TestComponentsTest {
         // a test component offering is not a learning component offering
         send("GET", "/learning-component-offerings/" + testOfferingId, null)
                 .expectStatus().isNotFound();
+
+        // PATCH changes only what is sent
+        send("PATCH", "/test-component-offerings/" + testOfferingId, "{\"resultWeight\": 50}")
+                .expectStatus().isOk()
+                .expectBody()
+                .jsonPath("$.resultWeight").isEqualTo(50)
+                .jsonPath("$.componentId").isEqualTo(testComponentId)
+                .jsonPath("$.abbreviation").isEqualTo("STAT-EXAM-JAN");
+
+        // a group linked to the offering is listed under it
+        String groupId = UUID.randomUUID().toString();
+        String group = """
+                {
+                  "groupId": "%s",
+                  "primaryCode": {"codeType": "identifier", "code": "%s"},
+                  "groupType": "class",
+                  "name": [{"language": "en-GB", "value": "January exam room A"}],
+                  "offeringIds": ["%s"]
+                }
+                """.formatted(groupId, TU.genRandomCode(), testOfferingId);
+        send("PUT", "/groups/" + groupId, group).expectStatus().is2xxSuccessful();
+
+        send("GET", "/test-component-offerings/" + testOfferingId + "/groups", null)
+                .expectStatus().isOk()
+                .expectBody()
+                .jsonPath("$.items.length()").isEqualTo(1)
+                .jsonPath("$.items[0].groupId").isEqualTo(groupId)
+                .jsonPath("$.items[0].offeringIds[0]").isEqualTo(testOfferingId);
+    }
+
+    @Test
+    void testComponentChildren() {
+        putTestComponent();
+        String childId = UUID.randomUUID().toString();
+        String child = """
+                {
+                  "componentId": "%s",
+                  "primaryCode": {"codeType": "identifier", "code": "%s"},
+                  "componentType": "oral_test",
+                  "name": [{"language": "en-GB", "value": "Statistics oral part"}],
+                  "parentId": "%s"
+                }
+                """.formatted(childId, TU.genRandomCode(), testComponentId);
+        send("PUT", "/test-components/" + childId, child).expectStatus().is2xxSuccessful();
+
+        send("GET", "/test-components/" + testComponentId, null)
+                .expectStatus().isOk()
+                .expectBody()
+                .jsonPath("$.childIds[0]").isEqualTo(childId);
+
+        send("GET", "/test-components/" + childId, null)
+                .expectStatus().isOk()
+                .expectBody()
+                .jsonPath("$.parentId").isEqualTo(testComponentId);
+
+        send("DELETE", "/test-components/" + childId, null).expectStatus().isOk();
     }
 
     @Test
@@ -185,14 +243,28 @@ public class TestComponentsTest {
                   "testComponentOfferingId": "%s",
                   "personId": "%s",
                   "role": "student",
-                  "state": "associated"
+                  "state": "associated",
+                  "extraDuration": "PT30M",
+                  "requiredPersonalNeeds": ["extra_time"],
+                  "attempt": 1,
+                  "attendance": "not_started",
+                  "irregularities": ["late arrival, 10 minutes"]
                 }
                 """.formatted(associationId, testOfferingId, personId);
 
         send("PUT", "/test-component-offering-associations/" + associationId, association)
                 .expectStatus().isCreated()
                 .expectBody()
-                .jsonPath("$.testComponentOfferingId").isEqualTo(testOfferingId);
+                .jsonPath("$.testComponentOfferingId").isEqualTo(testOfferingId)
+                .jsonPath("$.extraDuration").isEqualTo("PT30M")
+                .jsonPath("$.requiredPersonalNeeds[0]").isEqualTo("extra_time")
+                .jsonPath("$.attempt").isEqualTo(1)
+                .jsonPath("$.attendance").isEqualTo("not_started")
+                .jsonPath("$.irregularities[0]").isEqualTo("late arrival, 10 minutes");
+
+        send("GET", "/test-component-offering-associations/" + associationId + "/url", null)
+                .expectStatus().isOk()
+                .expectBody(String.class).isEqualTo("\"https://tests.example.org/statistics/january\"");
 
         send("GET", "/test-component-offering-associations/" + associationId + "?expand=test_component_offering", null)
                 .expectStatus().isOk()
@@ -212,12 +284,22 @@ public class TestComponentsTest {
         String attemptId = UUID.randomUUID().toString();
         send("PUT", "/test-component-offering-associations/" + associationId
                 + "/test-component-offering-association-attempt/" + attemptId,
-                "{\"state\": \"associated\", \"attendance\": \"present\", \"startDateTime\": \"2027-01-15T09:00:00Z\"}")
+                "{\"opportunity\": \"2027-1\", \"attempt\": 1, \"state\": \"associated\", \"attendance\": \"present\", \"startDateTime\": \"2027-01-15T09:00:00Z\"}")
                 .expectStatus().isCreated()
                 .expectBody()
                 .jsonPath("$.attemptId").isEqualTo(attemptId)
                 .jsonPath("$.testComponentOfferingAssociationId").isEqualTo(associationId);
 
+        // v6 PATCH: the body is the Result of the attempt
+        send("PATCH", "/test-component-offering-associations-attempt/" + attemptId,
+                "{\"state\": \"in_progress\", \"resultDateTime\": \"2027-01-16T10:00:00Z\"}")
+                .expectStatus().isOk()
+                .expectBody()
+                .jsonPath("$.state").isEqualTo("associated")
+                .jsonPath("$.result.state").isEqualTo("in_progress")
+                .jsonPath("$.result.resultDateTime").isEqualTo("2027-01-16T10:00:00Z");
+
+        // extension: attempt properties are merged
         send("PATCH", "/test-component-offering-associations-attempt/" + attemptId,
                 "{\"state\": \"finished\", \"result\": {\"state\": \"completed\", \"pass\": \"passed\", \"score\": \"7.5\", \"weight\": 40},"
                 + " \"documents\": [{\"documentId\": \"made-1\", \"documentType\": \"test_made\"}]}")
@@ -238,6 +320,23 @@ public class TestComponentsTest {
                 .expectBody()
                 .jsonPath("$.items.length()").isEqualTo(1)
                 .jsonPath("$.items[0].attemptId").isEqualTo(attemptId);
+
+        send("GET", "/test-component-offering-associations/" + associationId
+                + "/test-component-offering-association-attempts?state=finished&resultState=completed", null)
+                .expectStatus().isOk()
+                .expectBody()
+                .jsonPath("$.items.length()").isEqualTo(1);
+
+        send("GET", "/test-component-offering-associations/" + associationId
+                + "/test-component-offering-association-attempts?attendance=absent", null)
+                .expectStatus().isOk()
+                .expectBody()
+                .jsonPath("$.items.length()").isEqualTo(0);
+
+        send("GET", "/test-component-offering-associations/" + associationId, null)
+                .expectStatus().isOk()
+                .expectBody()
+                .jsonPath("$.attemptIds[0]").isEqualTo(attemptId);
 
         // the same id is not a course offering association
         send("GET", "/course-offering-associations/" + associationId, null)

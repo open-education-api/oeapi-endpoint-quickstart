@@ -28,6 +28,12 @@ public class TestComponentOfferingAssociationAttemptService {
     @Autowired
     private OfferingAssociationService associationService;
 
+    @Autowired
+    private oeapi.repository.RoomRepository roomRepository;
+
+    @Autowired
+    private PersonService personService;
+
     public Optional<TestComponentOfferingAssociationAttempt> getById(String attemptId) {
         return repository.findById(attemptId);
     }
@@ -61,6 +67,17 @@ public class TestComponentOfferingAssociationAttemptService {
                 : associationService.getById(associationId, TestComponentOffering.class).orElseThrow(() -> new oeapiException(
                         HttpStatus.BAD_REQUEST, "Error saving attempt", "There is no TestComponentOfferingAssociation with Id: " + associationId));
         attempt.setAssociation(association);
+        if (attempt.getRoomIds() != null) {
+            for (String roomId : attempt.getRoomIds()) {
+                if (roomId == null || roomRepository.findById(roomId).isEmpty()) {
+                    throw new oeapiException(HttpStatus.BAD_REQUEST, "Error saving attempt", "Room [" + roomId + "] not found");
+                }
+            }
+        }
+        if (attempt.getCoordinatorId() != null && personService.getById(attempt.getCoordinatorId()).isEmpty()) {
+            throw new oeapiException(HttpStatus.BAD_REQUEST, "Error saving attempt",
+                    "Coordinator [" + attempt.getCoordinatorId() + "] is not a person");
+        }
         return repository.saveAndFlush(attempt);
     }
 
