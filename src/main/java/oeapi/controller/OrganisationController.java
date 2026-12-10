@@ -135,6 +135,28 @@ public class OrganisationController extends oeapiDTOController<Organisation, Org
                 offeringService.learningComponentOfferingMapper().toDTOList(OfferingService.ofType(offeringService.getByOrganisationId(id), oeapi.model.ComponentOffering.class)));
     }
 
+    @GetMapping(value = "/{id}/test-component-offerings", produces = "application/json")
+    public ResponseEntity<?> getTestComponentOfferings(@PathVariable String id, @ModelAttribute oeapiOfferingRequestParam requestParam) {
+
+        Optional<Organisation> existing = organisationService.getById(id);
+        if (!existing.isPresent()) {
+            throw new oeapiException(HttpStatus.NOT_FOUND, "There is no Organisation with Id: " + id);
+        }
+        return oeapiOfferingLists.page(requestParam,
+                offeringService.testComponentOfferingMapper().toDTOList(OfferingService.ofType(offeringService.getByOrganisationId(id), oeapi.model.TestComponentOffering.class)));
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private oeapi.service.TestComponentService testComponentService;
+
+    @GetMapping(value = "/{id}/test-components", produces = "application/json")
+    public ResponseEntity<?> getTestComponents(@PathVariable String id, @ModelAttribute oeapiRequestParam requestParam) {
+        if (organisationService.getById(id).isEmpty()) {
+            throw new oeapiException(HttpStatus.NOT_FOUND, "There is no Organisation with Id: " + id);
+        }
+        return super.getResponse(testComponentService.toDTOPages(testComponentService.getByOrganisationId(id, requestParam.toPageable())));
+    }
+
     @GetMapping(value = "/{id}/courses", produces = "application/json")
     public ResponseEntity<?> getCourses(@PathVariable String id, @ModelAttribute oeapiCourseRequestParam requestParam) {
  

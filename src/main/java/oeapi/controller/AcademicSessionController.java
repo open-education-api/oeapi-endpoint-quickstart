@@ -112,6 +112,12 @@ public class AcademicSessionController extends oeapiController<AcademicSession> 
                 .toDTOList(OfferingService.ofType(offeringsOf(id), ComponentOffering.class)));
     }
 
+    @GetMapping(value = "/{id}/test-component-offerings", produces = "application/json")
+    public ResponseEntity<?> getTestComponentOfferings(@PathVariable String id, @ModelAttribute oeapiOfferingRequestParam requestParam) {
+        return oeapiOfferingLists.page(requestParam, offeringService.testComponentOfferingMapper()
+                .toDTOList(OfferingService.ofType(offeringsOf(id), oeapi.model.TestComponentOffering.class)));
+    }
+
     private List<Offering> offeringsOf(String id) {
         if (!service.getById(id).isPresent()) {
             throw new oeapiException(HttpStatus.NOT_FOUND, "There is no AcademicSession with Id: " + id);

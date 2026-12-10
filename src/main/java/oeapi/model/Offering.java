@@ -45,7 +45,8 @@ import oeapi.validation.ValidLanguageTypedString;
 @JsonSubTypes({
     @JsonSubTypes.Type(value = CourseOffering.class,    name = "course"),
     @JsonSubTypes.Type(value = ComponentOffering.class, name = "component"),    
-    @JsonSubTypes.Type(value = ProgrammeOffering.class,   name = "programme")
+    @JsonSubTypes.Type(value = ProgrammeOffering.class,   name = "programme"),
+    @JsonSubTypes.Type(value = TestComponentOffering.class, name = "test_component")
 })
 @Entity(name = "offering")
 @Inheritance(strategy = InheritanceType.SINGLE_TABLE)

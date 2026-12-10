@@ -23,6 +23,11 @@ import oeapi.payload.CourseOfferingDTO;
 import oeapi.payload.LearningComponentOfferingDTO;
 import oeapi.payload.OfferingDTO;
 import oeapi.payload.ProgrammeOfferingDTO;
+import oeapi.payload.TestComponentOfferingDTO;
+import oeapi.model.TestComponent;
+import oeapi.model.TestComponentOffering;
+import oeapi.repository.TestComponentOfferingRepository;
+import oeapi.repository.TestComponentRepository;
 import oeapi.repository.ComponentOfferingRepository;
 import jakarta.annotation.PostConstruct;
 import java.util.Arrays;
@@ -71,6 +76,12 @@ public class OfferingService extends oeapiEndpointDTOService<Offering, OfferingR
     @Autowired
     private oeapiDTOMapperService typedMapperService;
 
+    @Autowired
+    private TestComponentOfferingRepository testComponentOfferingRepository;
+
+    @Autowired
+    private TestComponentRepository testComponentRepository;
+
     // ---- OEAPI v6 typed offerings ---------------------------------------------
     // v6 has no generic offering resource: course, programme and learning
     // component offerings are published with their own DTO and id.
@@ -78,12 +89,14 @@ public class OfferingService extends oeapiEndpointDTOService<Offering, OfferingR
     private oeapiDTOMapper<CourseOffering, CourseOfferingDTO> courseOfferingMapper;
     private oeapiDTOMapper<ProgrammeOffering, ProgrammeOfferingDTO> programmeOfferingMapper;
     private oeapiDTOMapper<ComponentOffering, LearningComponentOfferingDTO> learningComponentOfferingMapper;
+    private oeapiDTOMapper<TestComponentOffering, TestComponentOfferingDTO> testComponentOfferingMapper;
 
     @PostConstruct
     public void registerTypedMappers() {
         courseOfferingMapper();
         programmeOfferingMapper();
         learningComponentOfferingMapper();
+        testComponentOfferingMapper();
     }
 
     private <E, D> oeapiDTOMapper<E, D> typedMapper(Class<E> entity, Class<D> dto) {
@@ -120,6 +133,13 @@ public class OfferingService extends oeapiEndpointDTOService<Offering, OfferingR
         return learningComponentOfferingMapper;
     }
 
+    public synchronized oeapiDTOMapper<TestComponentOffering, TestComponentOfferingDTO> testComponentOfferingMapper() {
+        if (testComponentOfferingMapper == null) {
+            testComponentOfferingMapper = typedMapper(TestComponentOffering.class, TestComponentOfferingDTO.class);
+        }
+        return testComponentOfferingMapper;
+    }
+
     /** Offerings of one subtype, for any offering list (by organisation, academic session...). */
     public static <E extends Offering> List<E> ofType(List<? extends Offering> offerings, Class<E> type) {
         return offerings.stream().filter(type::isInstance).map(type::cast).collect(Collectors.toList());
@@ -135,6 +155,23 @@ public class OfferingService extends oeapiEndpointDTOService<Offering, OfferingR
 
     public Optional<ComponentOffering> getLearningComponentOffering(String id) {
         return getById(id).filter(ComponentOffering.class::isInstance).map(ComponentOffering.class::cast);
+    }
+
+    public Optional<TestComponentOffering> getTestComponentOffering(String id) {
+        return getById(id).filter(TestComponentOffering.class::isInstance).map(TestComponentOffering.class::cast);
+    }
+
+    public List<TestComponentOffering> getByTestComponentId(String testComponentId) {
+        return testComponentOfferingRepository.findByTestComponent_ComponentId(testComponentId);
+    }
+
+    /** Test component offerings of the test components of a course. */
+    public List<TestComponentOffering> getTestComponentOfferingsByCourseId(String courseId) {
+        return testComponentOfferingRepository.findByTestComponent_Course_CourseId(courseId);
+    }
+
+    public List<TestComponentOffering> getTestComponentOfferingsByCourseOfferingId(String courseOfferingId) {
+        return testComponentOfferingRepository.findByTestCourseOffering_OfferingId(courseOfferingId);
     }
 
     public List<Offering> getByOrganisationId(String organisationId) {
@@ -243,6 +280,14 @@ public class OfferingService extends oeapiEndpointDTOService<Offering, OfferingR
         }
         Offering offering = offeringExisting.get();
         logger.debug("*>-Offering Service: Deleting Offering with ID:" + id);
+
+        // Test component offerings stay, without course offering
+        if (offering instanceof CourseOffering) {
+            for (TestComponentOffering test : testComponentOfferingRepository.findByTestCourseOffering_OfferingId(id)) {
+                test.setCourseOffering(null);
+                testComponentOfferingRepository.save(test);
+            }
+        }
 
         // Clear all rest relatons
         offering = this.clearRelations(offering);
@@ -396,6 +441,21 @@ public class OfferingService extends oeapiEndpointDTOService<Offering, OfferingR
             }
 
             revisedOffering = programmeOffering;
+        } else if (revisedOffering instanceof TestComponentOffering testOffering) {
+            testOffering.setOfferingType("test_component");
+            TestComponent component = testOffering.getComponent();
+            String componentId = component == null ? null : component.getComponentId();
+            if (componentId == null) {
+                throw new oeapiException(HttpStatus.BAD_REQUEST, "TestComponentOffering not saved", "testComponentId is required");
+            }
+            testOffering.setComponent(testComponentRepository.findById(componentId).orElseThrow(() -> new oeapiException(
+                    HttpStatus.BAD_REQUEST, "TestComponentOffering not saved", "TestComponent [" + componentId + "] not found")));
+            if (testOffering.getCourseOffering() != null) {
+                String courseOfferingId = testOffering.getCourseOffering().getOfferingId();
+                testOffering.setCourseOffering(getCourseOffering(courseOfferingId).orElseThrow(() -> new oeapiException(
+                        HttpStatus.BAD_REQUEST, "TestComponentOffering not saved", "CourseOffering [" + courseOfferingId + "] not found")));
+            }
+            revisedOffering = testOffering;
         }
 
         logger.debug("*>-Offering Create: Organisation at END: {}",

@@ -58,6 +58,12 @@ public class CourseService extends oeapiEndpointDTOService<Course, CourseReposit
     private OrganisationService organisationService;
 
     @Autowired
+    private oeapi.repository.TestComponentRepository testComponentRepository;
+
+    @Autowired
+    private oeapi.repository.TestComponentOfferingRepository testComponentOfferingRepository;
+
+    @Autowired
     private ProgrammeService programmeService;
 
     @Autowired
@@ -152,6 +158,10 @@ public class CourseService extends oeapiEndpointDTOService<Course, CourseReposit
             logger.debug("*>-CourseService delete: Deleting Offering with ID: "+offering.getOfferingId()); 
             
             // disassociate
+            for (oeapi.model.TestComponentOffering test : testComponentOfferingRepository.findByTestCourseOffering_OfferingId(offering.getOfferingId())) {
+                test.setCourseOffering(null);
+                testComponentOfferingRepository.save(test);
+            }
             offering.setCourse(null);            
             offering.getModesOfDelivery().clear();
             
@@ -173,6 +183,12 @@ public class CourseService extends oeapiEndpointDTOService<Course, CourseReposit
             componentRepository.delete(component); 
         }
         
+        // Test components stay, without course
+        for (oeapi.model.TestComponent test : testComponentRepository.findByCourse_CourseId(c.getCourseId())) {
+            test.setCourse(null);
+            testComponentRepository.save(test);
+        }
+
         // Clear all rest relatons
         logger.debug("*>-CourseService delete:  Clear course relations for Course with ID:"+c.getCourseId()); 
         this.clearRelations(c);

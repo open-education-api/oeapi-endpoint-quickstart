@@ -125,6 +125,11 @@ public class PersonController extends oeapiController<Person> {
         return associationsOf(id, oeapi.model.ComponentOffering.class, requestParam);
     }
 
+    @GetMapping(value = "/{id}/test-component-offering-associations", produces = "application/json")
+    public ResponseEntity<?> getTestComponentOfferingAssociations(@PathVariable String id, @ModelAttribute oeapiAssociationRequestParam requestParam) {
+        return associationsOf(id, oeapi.model.TestComponentOffering.class, requestParam);
+    }
+
     private ResponseEntity<?> associationsOf(String personId, Class<? extends oeapi.model.Offering> offeringType,
             oeapiAssociationRequestParam requestParam) {
         if (personService.getById(personId).isEmpty()) {

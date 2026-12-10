@@ -152,6 +152,26 @@ public class CourseController extends oeapiDTOController<Course, CourseDTO> impl
 
     }
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private oeapi.service.TestComponentService testComponentService;
+
+    @GetMapping(value = "/{id}/test-components", produces = "application/json")
+    public ResponseEntity<?> getTestComponents(@PathVariable String id, @ModelAttribute oeapi.controller.requestparameters.oeapiRequestParam requestParam) {
+        if (courseService.getById(id).isEmpty()) {
+            throw new oeapiException(HttpStatus.NOT_FOUND, "Course not found", "There is no Course with Id: " + id);
+        }
+        return super.getResponse(testComponentService.toDTOPages(testComponentService.getByCourseId(id, requestParam.toPageable())));
+    }
+
+    @GetMapping(value = "/{id}/test-component-offerings", produces = "application/json")
+    public ResponseEntity<?> getTestComponentOfferings(@PathVariable String id, @ModelAttribute oeapiOfferingRequestParam requestParam) {
+        if (courseService.getById(id).isEmpty()) {
+            throw new oeapiException(HttpStatus.NOT_FOUND, "Course not found", "There is no Course with Id: " + id);
+        }
+        return oeapiOfferingLists.page(requestParam,
+                offeringService.testComponentOfferingMapper().toDTOList(offeringService.getTestComponentOfferingsByCourseId(id)));
+    }
+
     @PostMapping(produces = "application/json")
     @Override
     public ResponseEntity<?> createFromDTO(@Valid @RequestBody CourseDTO o) {

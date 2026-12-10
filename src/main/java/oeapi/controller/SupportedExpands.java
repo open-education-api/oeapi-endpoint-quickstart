@@ -24,7 +24,10 @@ public final class SupportedExpands {
             new SupportedExpand(List.of("parent", "children", "organisation", "coordinators", "learning_outcomes"), "/programmes/{programmeId}"),
             new SupportedExpand(List.of("person", "programme_offering"), "/programme-offering-associations/{programmeOfferingAssociationId}"),
             new SupportedExpand(List.of("programme", "organisation", "academic_session"), "/programme-offerings/{programmeOfferingId}"),
-            new SupportedExpand(List.of("building"), "/rooms/{roomId}"));
+            new SupportedExpand(List.of("building"), "/rooms/{roomId}"),
+            new SupportedExpand(List.of("course", "organisation", "parent", "learning_outcomes"), "/test-components/{testComponentId}"),
+            new SupportedExpand(List.of("person", "test_component_offering"), "/test-component-offering-associations/{testComponentOfferingAssociationId}"),
+            new SupportedExpand(List.of("test_component", "organisation", "academic_session"), "/test-component-offerings/{testComponentOfferingId}"));
 
     private SupportedExpands() {
     }

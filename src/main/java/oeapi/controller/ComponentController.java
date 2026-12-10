@@ -61,8 +61,9 @@ public class ComponentController extends oeapiDTOController<Component, Component
     }
 
     @GetMapping(value = "/{id}", produces = "application/json")
-    public ResponseEntity<?> get(@PathVariable String id) throws JacksonException {
-        return super.get(id, service);
+    public ResponseEntity<?> get(@PathVariable String id,
+            @org.springframework.web.bind.annotation.RequestParam(required = false) String expand) throws JacksonException {
+        return super.get(id, expand, service);
     }
 
     @PutMapping(value = "/{id}", produces = "application/json")

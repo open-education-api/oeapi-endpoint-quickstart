@@ -18,11 +18,14 @@ import oeapi.model.Offering;
 import oeapi.model.OfferingAssociation;
 import oeapi.model.Person;
 import oeapi.model.ProgrammeOffering;
+import oeapi.model.TestComponentOffering;
 import oeapi.payload.CourseOfferingAssociationDTO;
 import oeapi.payload.LearningComponentOfferingAssociationDTO;
 import oeapi.payload.OfferingAssociationDTO;
 import oeapi.payload.ProgrammeOfferingAssociationDTO;
+import oeapi.payload.TestComponentOfferingAssociationDTO;
 import oeapi.repository.OfferingAssociationRepository;
+import oeapi.repository.TestComponentOfferingAssociationAttemptRepository;
 
 /**
  * OEAPI v6 offering associations (course, programme and learning component
@@ -41,6 +44,9 @@ public class OfferingAssociationService {
 
     @Autowired
     private PersonService personService;
+
+    @Autowired
+    private TestComponentOfferingAssociationAttemptRepository attemptRepository;
 
     public Optional<OfferingAssociation> getById(String id) {
         return repository.findById(id);
@@ -66,6 +72,8 @@ public class OfferingAssociationService {
     }
 
     public void delete(String id) {
+        // Attempts belong to their test component offering association
+        attemptRepository.deleteByAssociation_AssociationId(id);
         repository.deleteById(id);
     }
 
@@ -82,6 +90,8 @@ public class OfferingAssociationService {
             ProgrammeOfferingAssociationDTO programme = new ProgrammeOfferingAssociationDTO();
             programme.setStudyLoad(a.getStudyLoad());
             dto = programme;
+        } else if (offering instanceof TestComponentOffering) {
+            dto = new TestComponentOfferingAssociationDTO();
         } else {
             dto = new LearningComponentOfferingAssociationDTO();
         }
@@ -153,6 +163,8 @@ public class OfferingAssociationService {
             return "ProgrammeOffering";
         } else if (offeringType == ComponentOffering.class) {
             return "LearningComponentOffering";
+        } else if (offeringType == TestComponentOffering.class) {
+            return "TestComponentOffering";
         }
         return "Offering";
     }

@@ -1,0 +1,4 @@
+# OEAPI v6 extensible enumeration (x-ooapi-extensible-enum).
+# Values outside this list are accepted only when prefixed with 'x-'.
+type: string
+enum: ["additional_document", "assessment_form", "assessment_model", "assignment", "attendance_report", "handed_in_document", "instructions", "plagiarism_report", "session_report", "test_made", "other"]

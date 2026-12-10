@@ -1,0 +1,62 @@
+# OEAPI v6 TestComponent (fields checked on create)
+type: object
+properties:
+  primaryCode:
+    type: object
+    properties:
+      codeType:
+        type: string
+      code:
+        type: string
+    required: ["codeType", "code"]
+  name:
+    type: array
+    items:
+      type: object
+      properties:
+        language:
+          type: string
+        value:
+          type: string
+      required: ["language", "value"]
+  description:
+    type: array
+    items:
+      type: object
+      properties:
+        language:
+          type: string
+        value:
+          type: string
+      required: ["language", "value"]
+  componentId:
+    type: string
+  teachingLanguages:
+    type: array
+    items:
+      type: string
+      pattern: '^([a-z]{2,3})(-([A-Z]{2}|[0-9]{3}))?(-([a-z]{4}))?(-([a-z]{2}|[0-9]{3}))*(-[a-z0-9]{2,8})*(-x(-[a-z0-9]{1,8})+)?$'
+  abbreviation:
+    type: string
+  modesOfDelivery:
+    type: array
+    items:
+      type: string
+  componentType:
+    type: string
+  extraDuration:
+    type: string
+  resultValueType:
+    type: string
+  attempts:
+    type: integer
+    minimum: 1
+  passFrom:
+    type: string
+  state:
+    type: string
+  courseId:
+    type: string
+  parentId:
+    type: string
+required: ["primaryCode", "name", "componentType"]

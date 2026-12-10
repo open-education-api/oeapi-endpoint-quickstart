@@ -42,6 +42,13 @@ public class CourseOfferingController extends oeapiTypedOfferingController<Cours
                 offeringService.learningComponentOfferingMapper().toDTOList(offeringService.getByCourseOfferingId(id)));
     }
 
+    @GetMapping(value = "/{id}/test-component-offerings", produces = "application/json")
+    public ResponseEntity<?> getTestComponentOfferings(@PathVariable String id, @ModelAttribute oeapiOfferingRequestParam requestParam) {
+        find(id).orElseThrow(() -> notFound(id));
+        return oeapiOfferingLists.page(requestParam,
+                offeringService.testComponentOfferingMapper().toDTOList(offeringService.getTestComponentOfferingsByCourseOfferingId(id)));
+    }
+
     @org.springframework.beans.factory.annotation.Autowired
     private oeapi.service.OfferingAssociationService associationService;
 
