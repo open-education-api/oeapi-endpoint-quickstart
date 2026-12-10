@@ -2,8 +2,6 @@ package oeapi.testingweb;
 
 import java.util.UUID;
 
-import static org.hamcrest.Matchers.hasSize;
-
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -73,7 +71,7 @@ public class LearningOutcomeAndConsumerTest {
         send(HttpMethod.GET, "/courses/" + courseId, null)
                 .expectStatus().isOk()
                 .expectBody()
-                .jsonPath("$.learningOutcomeIds").value(hasSize(1))
+                .jsonPath("$.learningOutcomeIds.length()").isEqualTo(1)
                 .jsonPath("$.learningOutcomes").doesNotExist();
 
         send(HttpMethod.GET, "/courses/" + courseId + "?expand=learning_outcomes", null)
@@ -119,7 +117,7 @@ public class LearningOutcomeAndConsumerTest {
 
         send(HttpMethod.GET, "/courses/" + courseId, null)
                 .expectBody()
-                .jsonPath("$.learningOutcomeIds").value(hasSize(2));
+                .jsonPath("$.learningOutcomeIds.length()").isEqualTo(2);
 
         // an unknown id is rejected
         send(HttpMethod.PUT, "/courses/" + courseId, updated.replace(child, UUID.randomUUID().toString()))
